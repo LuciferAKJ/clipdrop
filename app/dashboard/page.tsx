@@ -44,7 +44,7 @@ export default async function DashboardPage() {
     downloadCount: s.downloadCount,
     downloadLimit: s.downloadLimit,
     fileCount: s.files.length,
-    hasText: !s.textContent,
+    hasText: Boolean(s.textContent?.trim()),
     isExpired:
       s.expiresAt < now ||
       Boolean(s.consumedAt) ||
