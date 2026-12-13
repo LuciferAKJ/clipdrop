@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
+    $queryRaw: vi.fn().mockResolvedValue([{ count: 1 }]),
     rateLimitBucket: {
       createMany: vi.fn().mockResolvedValue({ count: 1 }),
       updateMany: vi.fn().mockResolvedValue({ count: 1 }),
@@ -42,6 +43,7 @@ const VALID_PNG_BYTES = Buffer.from([
   0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49,
   0x48, 0x44, 0x52,
 ]);
+
 const VALID_PDF_BYTES = Buffer.from("%PDF-1.4\n%sample\n");
 
 function makeUploadReq(formData: FormData, ip = "198.51.100.11") {
@@ -86,6 +88,7 @@ describe("Upload Pre-validation & Rollback (app/api/upload)", () => {
     const validFile = new File([new Uint8Array(VALID_PNG_BYTES)], "photo.png", {
       type: "image/png",
     });
+
     // Disallowed executable mime type
     const invalidFile = new File(["malware"], "script.exe", {
       type: "application/x-msdownload",
@@ -99,6 +102,7 @@ describe("Upload Pre-validation & Rollback (app/api/upload)", () => {
 
     const res = await POST(req);
     expect(res.status).toBe(400);
+
     const json = await res.json();
     expect(json.error).toMatch(/This file type is not allowed/);
 
@@ -137,6 +141,7 @@ describe("Upload Pre-validation & Rollback (app/api/upload)", () => {
 
     const res = await POST(req);
     expect(res.status).toBe(500);
+
     const json = await res.json();
     expect(json.error).toBe("Upload failed. Please try again.");
 
@@ -146,6 +151,7 @@ describe("Upload Pre-validation & Rollback (app/api/upload)", () => {
       "clipdrop/uuid-doc1.pdf",
       "application/pdf",
     );
+
     // 2. Created Share was deleted from DB (cascading any File rows)
     expect(prisma.share.delete).toHaveBeenCalledWith({
       where: { id: "share-temp-id" },
@@ -159,6 +165,7 @@ describe("Upload Pre-validation & Rollback (app/api/upload)", () => {
     const file2 = new File([new Uint8Array(VALID_PDF_BYTES)], "doc2.pdf", {
       type: "application/pdf",
     });
+
     const formData = new FormData();
     formData.append("files", file1);
     formData.append("files", file2);
@@ -168,15 +175,18 @@ describe("Upload Pre-validation & Rollback (app/api/upload)", () => {
       code: "TEST99",
     });
     (prisma.file.create as any).mockResolvedValue({});
+
     (uploadToCloudinary as any)
       .mockResolvedValueOnce({
         url: "https://res.cloudinary.com/demo/raw/upload/clipdrop/asset.pdf",
         publicId: "clipdrop/asset.pdf",
       })
       .mockRejectedValueOnce(new Error("Cloudinary upload failed midway"));
+
     (deleteFromCloudinary as any).mockRejectedValue(
       new Error("Cloudinary temporarily unavailable"),
     );
+
     (prisma.share.updateMany as any).mockResolvedValue({ count: 1 });
 
     const res = await POST(makeUploadReq(formData, "198.51.100.14"));
@@ -185,9 +195,11 @@ describe("Upload Pre-validation & Rollback (app/api/upload)", () => {
     expect(await res.json()).toEqual({
       error: "Upload failed. Please try again.",
     });
+
     // The first asset has one persisted cleanup reference; the second upload failed.
     expect(prisma.file.create).toHaveBeenCalledTimes(1);
     expect(prisma.share.delete).not.toHaveBeenCalled();
+
     expect(prisma.share.updateMany).toHaveBeenCalledWith({
       where: { id: "share-cleanup-pending" },
       data: {
@@ -195,6 +207,7 @@ describe("Upload Pre-validation & Rollback (app/api/upload)", () => {
         expiresAt: expect.any(Date),
       },
     });
+
     expect(deleteFromCloudinary).toHaveBeenCalledWith(
       "clipdrop/asset.pdf",
       "application/pdf",
@@ -232,6 +245,7 @@ describe("Upload Pre-validation & Rollback (app/api/upload)", () => {
 
     const res = await POST(req);
     expect(res.status).toBe(201);
+
     const json = await res.json();
     expect(json.code).toBe("TEST99");
 
