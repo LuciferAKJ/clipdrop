@@ -166,7 +166,17 @@ Structured JSON logs are emitted via `lib/logger.ts` and captured by Vercel Runt
 
 ---
 
-## 9. Dependency & Security Alert Review
+## 9. Rate Limiting & Dependency Security
+
+### Shared Rate-Limit Storage
+
+- Request counters are stored in the PostgreSQL `RateLimitBucket` table, not process-local memory.
+- Prisma `createMany(skipDuplicates)` initializes a bucket, then conditional `updateMany` operations reset expired windows and increment only while `count < max`. PostgreSQL evaluates each conditional update atomically across serverless instances.
+- Client IP identifiers use HMAC-SHA-256 with `IP_HASH_PEPPER`; bucket keys are hashed again before storage. Never log raw IP addresses or expose the pepper.
+- Production must have a randomly generated `IP_HASH_PEPPER` of at least 32 characters. The application intentionally fails closed if it is missing. Use a different value for CI.
+- The daily cleanup endpoint removes up to 1,000 expired buckets per run. Monitor the cleanup response and increase the dedicated batch size if the expired-bucket backlog grows.
+
+### Dependency & Security Alert Review
 
 1. Review Dependabot and GitHub Security Advisories weekly:
    - Development CLI tooling advisories (e.g., `shadcn`, `prisma` CLI parser) do NOT impact runtime production safety.
