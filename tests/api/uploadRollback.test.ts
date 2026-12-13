@@ -1,4 +1,3 @@
-
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 
@@ -74,21 +73,6 @@ describe("Upload Pre-validation & Rollback (app/api/upload)", () => {
     (prisma.rateLimitBucket.updateMany as any)
       .mockResolvedValueOnce({ count: 0 })
       .mockResolvedValueOnce({ count: 0 });
-
-    const res = await POST(makeUploadReq(new FormData(), "198.51.100.19"));
-
-    expect(res.status).toBe(429);
-    expect(await res.json()).toMatchObject({
-      error: expect.stringContaining("Too many uploads"),
-    });
-    expect(prisma.share.create).not.toHaveBeenCalled();
-    expect(uploadToCloudinary).not.toHaveBeenCalled();
-  });
-
-  it("returns 429 when the upload rate limit is exhausted", async () => {
-    // PR #33 still uses the existing share-count upload limiter. PR #34
-    // replaces this with the persistent PostgreSQL bucket implementation.
-    (prisma.share.count as any).mockResolvedValueOnce(10);
 
     const res = await POST(makeUploadReq(new FormData(), "198.51.100.19"));
 
