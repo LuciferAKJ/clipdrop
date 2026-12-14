@@ -1,3 +1,4 @@
+
 # ClipDrop Production Operations Runbook
 
 This runbook outlines operational procedures, incident triage, and maintenance workflows for ClipDrop.
@@ -20,24 +21,24 @@ ClipDrop is a fully serverless Next.js application deployed on **Vercel** with t
 
 All secrets and configuration parameters must be set in the deployment platform (e.g., Vercel Project Settings > Environment Variables). **Never commit secret values to version control.**
 
-| Variable Name                       | Required Scope         | Purpose / Description                                                                  |
-| ----------------------------------- | ---------------------- | -------------------------------------------------------------------------------------- |
-| `DATABASE_URL`                      | Runtime                | Pooled Neon PostgreSQL connection string used by Prisma Client in Vercel/serverless traffic. |
-| `DIRECT_URL`                         | Prisma CLI / Migrations| Direct, non-pooled Neon connection string used by Prisma Migrate. Keep separate from the pooled runtime URL. |
-| `CI_DATABASE_URL`                   | CI / E2E Testing Only  | Pooled connection string for the dedicated Neon CI test branch, used by tests and Playwright. Never point this at production. |
-| `CI_DIRECT_URL`                     | CI / Migration Only    | Direct, non-pooled connection string to the same dedicated Neon test branch, used only by `prisma migrate deploy`. |
-| `CI_IP_HASH_PEPPER`                 | GitHub Actions Only    | Random CI HMAC key, at least 32 characters; separate from the production pepper. |
-| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Build & Client Runtime | Clerk public publishable frontend API key (`pk_...`).                                  |
-| `CLERK_SECRET_KEY`                  | Server Runtime         | Clerk backend private secret key (`sk_...`).                                           |
-| `CLERK_WEBHOOK_SECRET`              | Server Runtime         | Svix webhook signing secret for verifying Clerk user event webhooks (`whsec_...`).     |
-| `CLOUDINARY_CLOUD_NAME`             | Server Runtime         | Cloudinary cloud account name.                                                         |
-| `CLOUDINARY_API_KEY`                | Server Runtime         | Cloudinary REST API public key identifier.                                             |
-| `CLOUDINARY_API_SECRET`             | Server Runtime         | Cloudinary REST API private signing secret.                                            |
-| `IP_HASH_PEPPER`                    | Server Runtime         | Random HMAC-SHA-256 key of at least 32 characters for client-IP rate-limit identifiers. |
-| `CRON_SECRET`                       | Server Runtime         | Secret bearer token required to authenticate requests to `/api/cron/cleanup`.          |
-| `NEXT_PUBLIC_APP_URL`               | Build & Client Runtime | Public domain canonical URL (e.g., `https://clipdrop.yourdomain.com`).                 |
-| `E2E_TEST_EMAIL`                    | CI / Testing Only      | Dedicated test account email for running authenticated Playwright E2E suites in CI.    |
-| `E2E_TEST_PASSWORD`                 | CI / Testing Only      | Dedicated test account password for running authenticated Playwright E2E suites in CI. |
+| Variable Name | Required Scope | Purpose / Description |
+| --- | --- | --- |
+| `DATABASE_URL` | Runtime | Pooled Neon PostgreSQL connection string used by Prisma Client in Vercel/serverless traffic. |
+| `DIRECT_URL` | Prisma CLI / Migrations | Direct, non-pooled Neon connection string used by Prisma Migrate. Keep separate from the pooled runtime URL. |
+| `CI_DATABASE_URL` | CI / E2E Testing Only | Pooled connection string for the dedicated Neon CI test branch, used by tests and Playwright. Never point this at production. |
+| `CI_DIRECT_URL` | CI / Migration Only | Direct, non-pooled connection string to the same dedicated Neon test branch, used only by `prisma migrate deploy`. |
+| `CI_IP_HASH_PEPPER` | GitHub Actions Only | Random CI HMAC key, at least 32 characters; separate from the production pepper. |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Build & Client Runtime | Clerk public publishable frontend API key (`pk_...`). |
+| `CLERK_SECRET_KEY` | Server Runtime | Clerk backend private secret key (`sk_...`). |
+| `CLERK_WEBHOOK_SECRET` | Server Runtime | Svix webhook signing secret for verifying Clerk user event webhooks (`whsec_...`). |
+| `CLOUDINARY_CLOUD_NAME` | Server Runtime | Cloudinary cloud account name. |
+| `CLOUDINARY_API_KEY` | Server Runtime | Cloudinary REST API public key identifier. |
+| `CLOUDINARY_API_SECRET` | Server Runtime | Cloudinary REST API private signing secret. |
+| `IP_HASH_PEPPER` | Server Runtime | Random HMAC-SHA-256 key of at least 32 characters for client-IP rate-limit identifiers. |
+| `CRON_SECRET` | Server Runtime | Secret bearer token required to authenticate requests to `/api/cron/cleanup`. |
+| `NEXT_PUBLIC_APP_URL` | Build & Client Runtime | Public domain canonical URL (e.g., `https://clipdrop.yourdomain.com`). |
+| `E2E_TEST_EMAIL` | CI / Testing Only | Dedicated test account email for running authenticated Playwright E2E suites in CI. |
+| `E2E_TEST_PASSWORD` | CI / Testing Only | Dedicated test account password for running authenticated Playwright E2E suites in CI. |
 
 ---
 
@@ -55,6 +56,7 @@ Before deploying to production:
    npm run build
    npm run test:e2e:public
    ```
+
 2. Verify that Prisma migrations are synchronized with Neon PostgreSQL:
    ```bash
    npx prisma migrate status
@@ -114,11 +116,14 @@ git push origin main
    - Cloudinary deletion errors are logged via `logger.error("Cloudinary deletion failed", ...)`.
    - If Cloudinary rate limits or temporary connection issues occur, the database records remain until the next cron run for resilient retry.
 3. **Manual Trigger**:
+
    An authorized maintainer can manually trigger cleanup:
+
    ```bash
    curl -X GET "https://<app-domain>/api/cron/cleanup" \
      -H "Authorization: Bearer <CRON_SECRET>"
    ```
+
    Expected response: `200 OK` with JSON containing `deletedShares`, `deletedFiles`, `failedShares`, `deletedRateLimitBuckets`, `batchCandidates`, and `durationMs`.
 
 ---
