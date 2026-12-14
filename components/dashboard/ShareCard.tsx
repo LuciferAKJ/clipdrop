@@ -175,6 +175,22 @@ export function ShareCard({
 
           <div className="flex items-center justify-between text-xs">
             <span className="flex items-center gap-1.5 text-muted-foreground">
+              <Clock className="h-3.5 w-3.5" />
+              <span>Created</span>
+            </span>
+            <time
+              dateTime={share.createdAt}
+              className="font-medium text-foreground font-mono text-[11px] text-right"
+            >
+              {new Date(share.createdAt).toLocaleString(undefined, {
+                dateStyle: "medium",
+                timeStyle: "short",
+              })}
+            </time>
+          </div>
+
+          <div className="flex items-center justify-between text-xs">
+            <span className="flex items-center gap-1.5 text-muted-foreground">
               <Download className="h-3.5 w-3.5" />
               <span>Downloads</span>
             </span>
