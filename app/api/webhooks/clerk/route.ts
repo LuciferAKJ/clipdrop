@@ -29,7 +29,8 @@ export async function POST(req: NextRequest) {
   let event: ClerkWebhookEvent;
 
   try {
-    event = webhook.verify(payload, svixHeaders) as ClerkWebhookEvent;
+    webhook.verify(payload, svixHeaders);
+    event = JSON.parse(payload) as ClerkWebhookEvent;
   } catch {
     return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
   }

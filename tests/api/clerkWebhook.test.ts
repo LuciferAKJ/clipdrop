@@ -40,6 +40,7 @@ function makeReq(body: unknown) {
 describe("Clerk Webhook (app/api/webhooks/clerk/route)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockVerify.mockReset();
     process.env.CLERK_WEBHOOK_SECRET = "whsec_test123";
   });
 
@@ -55,15 +56,15 @@ describe("Clerk Webhook (app/api/webhooks/clerk/route)", () => {
   });
 
   it("upserts user on user.created", async () => {
-    mockVerify.mockReturnValue({
+    const event = {
       type: "user.created",
       data: {
         id: "user_new",
         email_addresses: [{ email_address: "test@example.com" }],
       },
-    });
+    };
 
-    const res = await POST(makeReq({}));
+    const res = await POST(makeReq(event));
     expect(res.status).toBe(200);
     expect(prisma.user.upsert).toHaveBeenCalledWith({
       where: { id: "user_new" },
@@ -73,16 +74,16 @@ describe("Clerk Webhook (app/api/webhooks/clerk/route)", () => {
   });
 
   it("deletes user on user.deleted successfully", async () => {
-    mockVerify.mockReturnValue({
+    const event = {
       type: "user.deleted",
       data: {
         id: "user_del_1",
       },
-    });
+    };
 
     (prisma.user.delete as any).mockResolvedValue({ id: "user_del_1" });
 
-    const res = await POST(makeReq({}));
+    const res = await POST(makeReq(event));
     expect(res.status).toBe(200);
     expect(prisma.user.delete).toHaveBeenCalledWith({
       where: { id: "user_del_1" },
@@ -90,37 +91,37 @@ describe("Clerk Webhook (app/api/webhooks/clerk/route)", () => {
   });
 
   it("handles user.deleted idempotently when user already does not exist (P2025)", async () => {
-    mockVerify.mockReturnValue({
+    const event = {
       type: "user.deleted",
       data: {
         id: "user_not_found",
       },
-    });
+    };
 
     const p2025Err = new Error("Record to delete does not exist.");
     (p2025Err as any).code = "P2025";
     (prisma.user.delete as any).mockRejectedValue(p2025Err);
 
-    const res = await POST(makeReq({}));
+    const res = await POST(makeReq(event));
     expect(res.status).toBe(200);
     const json = await res.json();
     expect(json.received).toBe(true);
   });
 
   it("returns 500 on unexpected database error during user.deleted", async () => {
-    mockVerify.mockReturnValue({
+    const event = {
       type: "user.deleted",
       data: {
         id: "user_error",
       },
-    });
+    };
 
     const dbErr = new Error("Database connection lost");
     (prisma.user.delete as any).mockRejectedValue(dbErr);
 
     const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
-    const res = await POST(makeReq({}));
+    const res = await POST(makeReq(event));
     expect(res.status).toBe(500);
     const json = await res.json();
     expect(json.error).toBe("Failed to delete user");
