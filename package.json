@@ -78,6 +78,12 @@
     "qs": "^6.16.0",
     "postcss-selector-parser": "^7.1.6",
     "cross-spawn": "7.1.1",
-    "effect": "3.22.1"
+    "effect": "3.22.1",
+    "eslint-plugin-import": {
+      "semver": "6.3.2"
+    },
+    "@babel/core": {
+      "semver": "6.3.2"
+    }
   }
 }
